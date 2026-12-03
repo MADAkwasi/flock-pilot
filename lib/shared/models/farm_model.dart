@@ -40,7 +40,7 @@ class FarmModel {
   final String? farmType;
 
   final List<FlockModel> flocks;
-  final List<InventoryItemModel> inventoryItems;
+  final List<InventoryModel> inventoryItems;
   final List<ExpenseModel> expenses;
   final List<SaleModel> sales;
   // final List<ChatMessageModel> aiLogs;
@@ -76,7 +76,7 @@ class FarmModel {
           .toList(),
 
       inventoryItems: (json['inventoryItems'] as List? ?? [])
-          .map((e) => InventoryItemModel.fromJson(e))
+          .map((e) => InventoryModel.fromJson(e))
           .toList(),
 
       expenses: (json['expenses'] as List? ?? [])

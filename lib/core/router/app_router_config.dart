@@ -3,6 +3,7 @@ import 'package:flock_pilot/features/home/presentation/screens/expense_history_s
 import 'package:flock_pilot/features/home/presentation/screens/expense_screen.dart';
 import 'package:flock_pilot/features/home/presentation/screens/sales_screen.dart';
 import 'package:flock_pilot/features/inventory/presentation/screens/inventory_screen.dart';
+import 'package:flock_pilot/features/inventory/presentation/screens/inventory_detail_screen.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../features/ai_assistant/presentation/screens/ai_chat_screen.dart';
@@ -100,6 +101,14 @@ class AppRouterConfig {
       builder: (context, state) {
         final feedId = state.pathParameters['feedId']!;
         return FeedDetailScreen(feedId: feedId);
+      },
+    ),
+
+    GoRoute(
+      path: RouteNames.inventoryDetails,
+      builder: (context, state) {
+        final itemId = state.pathParameters['itemId']!;
+        return InventoryDetailScreen(itemId: itemId);
       },
     ),
 

@@ -7,6 +7,7 @@ class PrimaryButton extends StatelessWidget {
     this.bgColor,
     this.isLoading = false,
     this.icon,
+    this.borderRadius = 12,
     super.key,
   });
 
@@ -15,6 +16,7 @@ class PrimaryButton extends StatelessWidget {
   final VoidCallback? handlePress;
   final Color? bgColor;
   final bool isLoading;
+  final double borderRadius;
 
   @override
   Widget build(BuildContext context) {
@@ -23,7 +25,12 @@ class PrimaryButton extends StatelessWidget {
       child: SizedBox(
         width: double.infinity,
         child: ElevatedButton.icon(
-          style: ElevatedButton.styleFrom(backgroundColor: bgColor),
+          style: ElevatedButton.styleFrom(
+            backgroundColor: bgColor,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(borderRadius),
+            ),
+          ),
           onPressed: handlePress,
           icon: icon,
           label: isLoading

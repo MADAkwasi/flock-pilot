@@ -11,13 +11,13 @@ class AiChatApi {
     required String message,
     String? conversationId,
   }) async {
-    final res = await dio.post(
-      '/ai-assistant/$farmId/ask',
-      data: {
-        "content": message,
-        if (conversationId != null) "conversationId": conversationId,
-      },
-    );
+    final payload = <String, dynamic>{'content': message};
+
+    if (conversationId != null) {
+      payload['conversationId'] = conversationId;
+    }
+
+    final res = await dio.post('/ai-assistant/$farmId/ask', data: payload);
 
     return AiChatResponse.fromJson(res.data);
   }
@@ -31,8 +31,11 @@ class AiChatApi {
     );
 
     final messages =
-        res.data['data']?['response']?['messages'] as List<dynamic>? ?? [];
+        (res.data['data']?['response']?['messages'] as List<dynamic>?) ?? [];
 
-    return messages.map((e) => ChatMessageModel.fromJson(e)).toList();
+    return messages
+        .whereType<Map<String, dynamic>>()
+        .map(ChatMessageModel.fromJson)
+        .toList();
   }
 }

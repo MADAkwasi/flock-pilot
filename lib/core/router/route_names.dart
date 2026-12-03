@@ -8,6 +8,7 @@ class RouteNames {
   static const home = '/home';
   static const batches = '/batches';
   static const inventory = '/inventory';
+  static const inventoryDetails = '/inventory/:itemId';
   static const dashboard = '/dashboard';
   static const sales = '/sales';
   static const expenses = '/expenses';
