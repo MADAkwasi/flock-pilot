@@ -1,6 +1,8 @@
 import 'package:flock_pilot/core/api/api_exception.dart';
 import 'package:flock_pilot/data/auth_repository.dart';
 import 'package:flock_pilot/provider/farm_provider.dart';
+import 'package:flock_pilot/shared/models/farm_model.dart';
+import 'package:flock_pilot/shared/models/user_model.dart';
 import 'package:flock_pilot/state/auth_state.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/legacy.dart';
@@ -48,6 +50,32 @@ class AuthNotifier extends StateNotifier<AuthState> {
         error: e is ApiException ? e.message : e.toString(),
       );
     }
+  }
+
+  void addFarmToUser(FarmModel farm) {
+    final user = state.user;
+    if (user == null ||
+        user.farms.any((existingFarm) => existingFarm.id == farm.id)) {
+      return;
+    }
+    state = state.copyWith(
+      user: UserModel(
+        id: user.id,
+        name: user.name,
+        email: user.email,
+        role: user.role,
+        farms: [
+          ...user.farms,
+          FarmSummaryModel(
+            id: farm.id,
+            name: farm.name,
+            location: farm.location,
+            farmType: farm.farmType,
+            isActive: farm.isActive,
+          ),
+        ],
+      ),
+    );
   }
 
   Future<void> logout() async {

@@ -1,6 +1,7 @@
 import 'package:flock_pilot/shared/models/flock_model.dart';
 import 'package:flock_pilot/shared/utils/datetime.dart';
 import 'package:flock_pilot/shared/utils/type_colors.dart';
+import 'package:flock_pilot/shared/widgets/metric.dart';
 import 'package:flutter/material.dart';
 
 class BatchCard extends StatelessWidget {
@@ -97,37 +98,33 @@ class BatchCard extends StatelessWidget {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  _statItem("Birds", batch.currentCount.toString()),
-                  _statItem(
-                    "Age",
-                    "${calculateFlockAgeInWeeks(batch.startDate)} weeks",
+                  Metric(
+                    label: "Birds",
+                    value: batch.currentCount.toString(),
+                    isReversed: true,
                   ),
-                  _statItem(
-                    "Feed",
-                    "${batch.feedConsumed.toStringAsFixed(2)}kg",
+                  Metric(
+                    label: "Age",
+                    value: "${calculateFlockAgeInWeeks(batch.startDate)} weeks",
+                    isReversed: true,
+                  ),
+                  Metric(
+                    label: "Feed",
+                    value: "${batch.feedConsumed.toStringAsFixed(2)}kg",
+                    isReversed: true,
                   ),
                   if (batch.eggsLaid > 0)
-                    _statItem("Eggs", batch.eggsLaid.toString()),
+                    Metric(
+                      label: "Eggs",
+                      value: batch.eggsLaid.toString(),
+                      isReversed: true,
+                    ),
                 ],
               ),
             ],
           ),
         ),
       ),
-    );
-  }
-
-  Widget _statItem(String label, String value) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.center,
-      children: [
-        Text(
-          value,
-          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
-        ),
-        const SizedBox(height: 2),
-        Text(label, style: const TextStyle(fontSize: 12, color: Colors.grey)),
-      ],
     );
   }
 }

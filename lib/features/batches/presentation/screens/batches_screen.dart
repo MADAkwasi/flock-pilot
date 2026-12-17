@@ -100,9 +100,7 @@ class _BatchesScreenState extends ConsumerState<BatchesScreen> {
                     message:
                         "Start by creating your first flock to begin tracking production and performance.",
                     actionLabel: "Add Batch",
-                    onAction: () {
-                      // context.push(RouteNames.createBatch);
-                    },
+                    onAction: () => context.push(RouteNames.createBatch),
                   ),
                 ],
               ),
@@ -197,7 +195,7 @@ class _BatchesScreenState extends ConsumerState<BatchesScreen> {
 
             SecondaryButton(
               label: 'Add New Batch',
-              handlePress: () {},
+              handlePress: () => context.push(RouteNames.createBatch),
               icon: const FaIcon(FontAwesomeIcons.plus),
             ),
           ],

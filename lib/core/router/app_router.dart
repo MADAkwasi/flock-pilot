@@ -32,10 +32,17 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         return RouteNames.login;
       }
 
-      if (authState.isAuthenticated &&
-          (state.matchedLocation == RouteNames.login ||
-              state.matchedLocation == RouteNames.register)) {
-        return RouteNames.home;
+      if (authState.isAuthenticated) {
+        final hasFarm = authState.user?.farms.isNotEmpty ?? false;
+        final isAuthRoute =
+            state.matchedLocation == RouteNames.login ||
+            state.matchedLocation == RouteNames.register;
+        if (isAuthRoute) {
+          return hasFarm ? RouteNames.home : RouteNames.farmSetup;
+        }
+        if (!hasFarm && state.matchedLocation != RouteNames.farmSetup) {
+          return RouteNames.farmSetup;
+        }
       }
 
       return null;

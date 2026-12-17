@@ -4,9 +4,11 @@ class RouteNames {
 
   static const login = '/login';
   static const register = '/register';
+  static const farmSetup = '/farm-setup';
 
   static const home = '/home';
   static const batches = '/batches';
+  static const createBatch = '/batches/new';
   static const inventory = '/inventory';
   static const inventoryDetails = '/inventory/:itemId';
   static const dashboard = '/dashboard';

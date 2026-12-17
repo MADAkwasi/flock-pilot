@@ -1,8 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 
 class SettingsTile extends StatelessWidget {
-  final FaIconData icon;
+  final Icon icon;
   final String title;
   final String subtitle;
   final VoidCallback onTap;
@@ -20,7 +19,7 @@ class SettingsTile extends StatelessWidget {
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
       child: ListTile(
-        leading: CircleAvatar(child: FaIcon(icon, size: 16)),
+        leading: CircleAvatar(child: icon),
         title: Text(title, style: const TextStyle(fontWeight: FontWeight.w600)),
         subtitle: Text(subtitle),
         trailing: const Icon(Icons.chevron_right),

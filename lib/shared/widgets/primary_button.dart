@@ -32,7 +32,7 @@ class PrimaryButton extends StatelessWidget {
             ),
           ),
           onPressed: handlePress,
-          icon: icon,
+          icon: isLoading ? Text('') : icon,
           label: isLoading
               ? const SizedBox(
                   height: 20,

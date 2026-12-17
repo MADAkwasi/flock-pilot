@@ -1,15 +1,25 @@
 import 'package:flock_pilot/provider/farm_provider.dart';
 import 'package:flock_pilot/provider/inventory_provider.dart';
 import 'package:flock_pilot/shared/models/inventory_item_model.dart';
+import 'package:flock_pilot/shared/utils/helpers.dart';
+import 'package:flock_pilot/shared/utils/numerics.dart';
+import 'package:flock_pilot/shared/widgets/notification_alert_card.dart';
 import 'package:flock_pilot/shared/widgets/primary_button.dart';
 import 'package:flock_pilot/shared/widgets/secondary_button.dart';
+import 'package:flock_pilot/shared/widgets/summary_tiles.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:intl/intl.dart';
 
 class InventoryDetailScreen extends ConsumerWidget {
-  const InventoryDetailScreen({required this.itemId, super.key});
+  const InventoryDetailScreen({
+    required this.itemId,
+    this.isArchived = false,
+    super.key,
+  });
   final String itemId;
+  final bool isArchived;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -19,6 +29,7 @@ class InventoryDetailScreen extends ConsumerWidget {
         body: Center(child: Text('Select a farm to view this item.')),
       );
     }
+
     final itemAsync = ref.watch(
       inventoryItemProvider((farmId: farm.id, itemId: itemId)),
     );
@@ -62,7 +73,11 @@ class InventoryDetailScreen extends ConsumerWidget {
           onRefresh: () => ref.refresh(
             inventoryItemProvider((farmId: farm.id, itemId: itemId)).future,
           ),
-          child: _InventoryDetailContent(item: item, farmId: farm.id),
+          child: _InventoryDetailContent(
+            item: item,
+            farmId: farm.id,
+            isArchived: isArchived,
+          ),
         ),
       ),
     );
@@ -70,9 +85,14 @@ class InventoryDetailScreen extends ConsumerWidget {
 }
 
 class _InventoryDetailContent extends ConsumerWidget {
-  const _InventoryDetailContent({required this.item, required this.farmId});
+  const _InventoryDetailContent({
+    required this.item,
+    required this.farmId,
+    required this.isArchived,
+  });
   final InventoryItemModel item;
   final String farmId;
+  final bool isArchived;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -92,7 +112,9 @@ class _InventoryDetailContent extends ConsumerWidget {
           expandedHeight: 260,
           pinned: true,
           elevation: 0,
-          flexibleSpace: FlexibleSpaceBar(background: _Header(item: item)),
+          flexibleSpace: FlexibleSpaceBar(
+            background: _Header(item: item, isArchived: isArchived),
+          ),
         ),
         SliverPadding(
           padding: const EdgeInsets.fromLTRB(20, 20, 20, 32),
@@ -108,22 +130,30 @@ class _InventoryDetailContent extends ConsumerWidget {
               Row(
                 children: [
                   Expanded(
-                    child: _StatTile(
+                    child: SummaryTiles(
                       label: 'Current stock',
                       value: item.currentStock == null
                           ? 'Not provided'
-                          : '${_formatNumber(item.currentStock!)} ${item.unit}',
-                      icon: Icons.inventory_2_outlined,
+                          : '${formatNumber(item.currentStock!)} ${item.unit}',
+                      icon: FaIcon(
+                        FontAwesomeIcons.warehouse,
+                        size: 18,
+                        color: Theme.of(context).colorScheme.primary,
+                      ),
                     ),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
-                    child: _StatTile(
+                    child: SummaryTiles(
                       label: 'Reorder level',
                       value: item.reorderLevel == null
                           ? 'Not set'
-                          : '${_formatNumber(item.reorderLevel!)} ${item.unit}',
-                      icon: Icons.notifications_active_outlined,
+                          : '${formatNumber(item.reorderLevel!)} ${item.unit}',
+                      icon: FaIcon(
+                        FontAwesomeIcons.bell,
+                        size: 18,
+                        color: Theme.of(context).colorScheme.primary,
+                      ),
                     ),
                   ),
                 ],
@@ -132,20 +162,28 @@ class _InventoryDetailContent extends ConsumerWidget {
               Row(
                 children: [
                   Expanded(
-                    child: _StatTile(
+                    child: SummaryTiles(
                       label: 'Cost per unit',
                       value: item.costPerUnit == null
                           ? 'Not set'
                           : currency.format(item.costPerUnit),
-                      icon: Icons.payments_outlined,
+                      icon: FaIcon(
+                        FontAwesomeIcons.moneyBills,
+                        size: 18,
+                        color: Theme.of(context).colorScheme.primary,
+                      ),
                     ),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
-                    child: _StatTile(
+                    child: SummaryTiles(
                       label: 'Expenses linked',
                       value: currency.format(totalExpense),
-                      icon: Icons.receipt_long_outlined,
+                      icon: FaIcon(
+                        FontAwesomeIcons.receipt,
+                        size: 18,
+                        color: Theme.of(context).colorScheme.primary,
+                      ),
                     ),
                   ),
                 ],
@@ -188,13 +226,19 @@ class _InventoryDetailContent extends ConsumerWidget {
                   Expanded(
                     child: SecondaryButton(
                       handlePress: () =>
-                          _toggleArchive(context, ref, item, farmId),
+                          _toggleArchive(
+                            context,
+                            ref,
+                            item,
+                            farmId,
+                            isArchived,
+                          ),
                       icon: Icon(
-                        item.isArchived
+                        isArchived
                             ? Icons.unarchive_outlined
                             : Icons.archive_outlined,
                       ),
-                      label: item.isArchived ? 'Restore item' : 'Archive',
+                      label: isArchived ? 'Restore item' : 'Archive',
                     ),
                   ),
                 ],
@@ -220,16 +264,18 @@ class _InventoryDetailContent extends ConsumerWidget {
                 _HistoryCard(
                   children: [
                     for (final transaction in item.transactions.reversed)
-                      _ActivityRow(
+                      NotificationAlertCard(
                         icon: _transactionIcon(transaction.type),
-                        title: _titleCase(
+                        title: titleCase(
                           transaction.type.toLowerCase().replaceAll('_', ' '),
                         ),
-                        subtitle: transaction.notes?.isNotEmpty == true
+                        isNotification: false,
+                        message: transaction.notes?.isNotEmpty == true
                             ? transaction.notes!
                             : 'Stock transaction',
-                        trailing:
-                            '${_formatNumber(transaction.quantity)} ${item.unit}',
+                        amount:
+                            '${formatNumber(transaction.quantity)} ${item.unit}',
+                        type: 'default',
                       ),
                   ],
                 ),
@@ -246,18 +292,20 @@ class _InventoryDetailContent extends ConsumerWidget {
                 _HistoryCard(
                   children: [
                     for (final expense in item.expense.reversed)
-                      _ActivityRow(
-                        icon: Icons.receipt_long_outlined,
+                      NotificationAlertCard(
+                        icon: FontAwesomeIcons.receipt,
                         title:
-                            '${_titleCase(expense.type.toLowerCase())} · ${_titleCase(expense.category.toLowerCase())}',
-                        subtitle: [
+                            '${titleCase(expense.type.toLowerCase())} · ${titleCase(expense.category.toLowerCase())}',
+                        message: [
                           if (expense.description?.isNotEmpty == true)
                             expense.description!,
                           DateFormat.yMMMd().format(
                             expense.createdAt.toLocal(),
                           ),
                         ].join(' · '),
-                        trailing: currency.format(expense.amount),
+                        type: "default",
+                        isNotification: false,
+                        amount: currency.format(expense.amount),
                       ),
                   ],
                 ),
@@ -271,14 +319,19 @@ class _InventoryDetailContent extends ConsumerWidget {
                 _HistoryCard(
                   children: [
                     for (final log in item.feedLog.reversed)
-                      _ActivityRow(
-                        icon: Icons.grass,
-                        title: '${_formatNumber(log.quantityKg)} kg recorded',
-                        subtitle: [
+                      NotificationAlertCard(
+                        icon: FontAwesomeIcons.wheatAwn,
+                        title: '${formatNumber(log.quantityKg)} kg recorded',
+                        message: [
                           if (log.notes?.isNotEmpty == true) log.notes!,
-                          DateFormat.yMMMd().format(log.recordedAt.toLocal()),
+                          if (log.recordedAt != null)
+                            DateFormat.yMMMd().format(
+                              log.recordedAt!.toLocal(),
+                            ),
                         ].join(' · '),
-                        trailing: 'Feed',
+                        type: 'default',
+                        isNotification: false,
+                        amount: 'Feed',
                       ),
                   ],
                 ),
@@ -298,10 +351,12 @@ Future<void> _runItemMutation(
   required String successMessage,
   required Future<void> Function() mutation,
   bool deleteItem = false,
+  bool popAfterMutation = false,
 }) async {
   try {
     await mutation();
     ref.invalidate(farmInventoriesProvider(farmId));
+    ref.invalidate(archivedInventoriesProvider(farmId));
     if (deleteItem) {
       if (context.mounted) {
         ScaffoldMessenger.of(
@@ -316,6 +371,7 @@ Future<void> _runItemMutation(
       ScaffoldMessenger.of(
         context,
       ).showSnackBar(SnackBar(content: Text(successMessage)));
+      if (popAfterMutation) Navigator.of(context).pop();
     }
   } catch (error) {
     if (context.mounted) {
@@ -355,11 +411,11 @@ Future<void> _adjustStock(
   InventoryItemModel item,
   String farmId,
 ) async {
-  final quantity = await showDialog<double>(
+  final adjustment = await showDialog<({double quantity, String? reason})>(
     context: context,
     builder: (_) => _StockAdjustmentDialog(item: item),
   );
-  if (quantity == null || !context.mounted) return;
+  if (adjustment == null || !context.mounted) return;
   await _runItemMutation(
     context,
     ref,
@@ -371,7 +427,8 @@ Future<void> _adjustStock(
         .adjustInventoryStock(
           farmId: farmId,
           itemId: item.id,
-          quantity: quantity,
+          newQuantity: adjustment.quantity,
+          reason: adjustment.reason,
         ),
   );
 }
@@ -382,14 +439,11 @@ Future<void> _clearStock(
   InventoryItemModel item,
   String farmId,
 ) async {
-  final confirmed = await _confirmItemAction(
-    context,
-    title: 'Clear stock?',
-    message: 'This will set ${item.name} stock to zero.',
-    confirmLabel: 'Clear stock',
-    destructive: true,
+  final reason = await showDialog<String>(
+    context: context,
+    builder: (_) => _ClearStockDialog(item: item),
   );
-  if (!confirmed || !context.mounted) return;
+  if (reason == null || !context.mounted) return;
   await _runItemMutation(
     context,
     ref,
@@ -398,7 +452,11 @@ Future<void> _clearStock(
     successMessage: 'Stock cleared',
     mutation: () => ref
         .read(inventoryApiProvider)
-        .adjustInventoryStock(farmId: farmId, itemId: item.id, quantity: 0),
+        .clearInventoryStock(
+          farmId: farmId,
+          itemId: item.id,
+          reason: reason.isEmpty ? null : reason,
+        ),
   );
 }
 
@@ -407,8 +465,9 @@ Future<void> _toggleArchive(
   WidgetRef ref,
   InventoryItemModel item,
   String farmId,
+  bool isArchived,
 ) async {
-  final restoring = item.isArchived;
+  final restoring = isArchived;
   final confirmed = await _confirmItemAction(
     context,
     title: restoring ? 'Restore item?' : 'Archive item?',
@@ -424,13 +483,14 @@ Future<void> _toggleArchive(
     farmId: farmId,
     itemId: item.id,
     successMessage: restoring ? 'Item restored' : 'Item archived',
-    mutation: () => ref
-        .read(inventoryApiProvider)
-        .updateInventoryItem(
-          farmId: farmId,
-          itemId: item.id,
-          payload: {'isArchived': !restoring},
-        ),
+    popAfterMutation: true,
+    mutation: () => restoring
+        ? ref
+              .read(inventoryApiProvider)
+              .restoreInventoryItem(farmId: farmId, itemId: item.id)
+        : ref
+              .read(inventoryApiProvider)
+              .archiveInventoryItem(farmId: farmId, itemId: item.id),
   );
 }
 
@@ -504,6 +564,7 @@ class _StockAdjustmentDialog extends StatefulWidget {
 class _StockAdjustmentDialogState extends State<_StockAdjustmentDialog> {
   final _formKey = GlobalKey<FormState>();
   late final TextEditingController _quantityController;
+  late final TextEditingController _reasonController;
 
   @override
   void initState() {
@@ -511,11 +572,13 @@ class _StockAdjustmentDialogState extends State<_StockAdjustmentDialog> {
     _quantityController = TextEditingController(
       text: widget.item.currentStock?.toString() ?? '',
     );
+    _reasonController = TextEditingController();
   }
 
   @override
   void dispose() {
     _quantityController.dispose();
+    _reasonController.dispose();
     super.dispose();
   }
 
@@ -524,22 +587,37 @@ class _StockAdjustmentDialogState extends State<_StockAdjustmentDialog> {
     title: const Text('Adjust stock'),
     content: Form(
       key: _formKey,
-      child: TextFormField(
-        controller: _quantityController,
-        autofocus: true,
-        keyboardType: const TextInputType.numberWithOptions(decimal: true),
-        decoration: InputDecoration(
-          labelText: 'New stock quantity',
-          suffixText: widget.item.unit,
-          helperText: 'Enter the new total quantity on hand.',
-        ),
-        validator: (value) {
-          final quantity = double.tryParse(value?.trim() ?? '');
-          if (quantity == null || !quantity.isFinite || quantity < 0) {
-            return 'Enter a valid quantity of zero or more';
-          }
-          return null;
-        },
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          TextFormField(
+            controller: _quantityController,
+            autofocus: true,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            decoration: InputDecoration(
+              labelText: 'New stock quantity',
+              suffixText: widget.item.unit,
+              helperText: 'Enter the new total quantity on hand.',
+            ),
+            validator: (value) {
+              final quantity = double.tryParse(value?.trim() ?? '');
+              if (quantity == null || !quantity.isFinite || quantity < 0) {
+                return 'Enter a valid quantity of zero or more';
+              }
+              return null;
+            },
+          ),
+          const SizedBox(height: 12),
+          TextFormField(
+            controller: _reasonController,
+            maxLines: 2,
+            decoration: const InputDecoration(
+              labelText: 'Reason (optional)',
+              alignLabelWithHint: true,
+              labelStyle: TextStyle(fontSize: 12),
+            ),
+          ),
+        ],
       ),
     ),
     actions: [
@@ -550,9 +628,74 @@ class _StockAdjustmentDialogState extends State<_StockAdjustmentDialog> {
       FilledButton(
         onPressed: () {
           if (!_formKey.currentState!.validate()) return;
-          Navigator.pop(context, double.parse(_quantityController.text.trim()));
+          Navigator.pop(context, (
+            quantity: double.parse(_quantityController.text.trim()),
+            reason: _reasonController.text.trim().isEmpty
+                ? null
+                : _reasonController.text.trim(),
+          ));
         },
         child: const Text('Save stock'),
+      ),
+    ],
+  );
+}
+
+class _ClearStockDialog extends StatefulWidget {
+  const _ClearStockDialog({required this.item});
+  final InventoryItemModel item;
+
+  @override
+  State<_ClearStockDialog> createState() => _ClearStockDialogState();
+}
+
+class _ClearStockDialogState extends State<_ClearStockDialog> {
+  late final TextEditingController _reasonController;
+
+  @override
+  void initState() {
+    super.initState();
+    _reasonController = TextEditingController();
+  }
+
+  @override
+  void dispose() {
+    _reasonController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    title: const Text('Clear stock?'),
+    content: Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('This will set ${widget.item.name} stock to zero.'),
+        const SizedBox(height: 12),
+        TextField(
+          controller: _reasonController,
+          maxLines: 2,
+          decoration: const InputDecoration(
+            labelText: 'Reason (optional)',
+            alignLabelWithHint: true,
+            labelStyle: TextStyle(fontSize: 12),
+          ),
+        ),
+      ],
+    ),
+    actions: [
+      TextButton(
+        onPressed: () => Navigator.pop(context),
+        child: const Text('Cancel'),
+      ),
+      FilledButton(
+        style: FilledButton.styleFrom(
+          backgroundColor: Theme.of(context).colorScheme.error,
+          foregroundColor: Theme.of(context).colorScheme.onError,
+        ),
+        onPressed: () => Navigator.pop(context, _reasonController.text.trim()),
+        child: const Text('Clear stock'),
       ),
     ],
   );
@@ -631,7 +774,7 @@ class _EditInventoryDialogState extends State<_EditInventoryDialog> {
                 .map(
                   (category) => DropdownMenuItem(
                     value: category,
-                    child: Text(_titleCase(category.name)),
+                    child: Text(titleCase(category.name)),
                   ),
                 )
                 .toList(),
@@ -686,14 +829,15 @@ class _EditInventoryDialogState extends State<_EditInventoryDialog> {
 }
 
 class _Header extends StatelessWidget {
-  const _Header({required this.item});
+  const _Header({required this.item, required this.isArchived});
   final InventoryItemModel item;
+  final bool isArchived;
 
   @override
   Widget build(BuildContext context) {
     final stockText = item.currentStock == null
         ? 'Stock level unavailable'
-        : '${_formatNumber(item.currentStock!)} ${item.unit} in stock';
+        : '${formatNumber(item.currentStock!)} ${item.unit} in stock';
     final addedText = item.createdAt == null
         ? 'Added date unavailable'
         : 'Added ${DateFormat.yMMMd().format(item.createdAt!.toLocal())}';
@@ -721,9 +865,9 @@ class _Header extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  _HeaderBadge(label: _titleCase(item.category.name)),
+                  _HeaderBadge(label: titleCase(item.category.name)),
                   const SizedBox(width: 10),
-                  _HeaderBadge(label: item.isArchived ? 'ARCHIVED' : 'ACTIVE'),
+                  _HeaderBadge(label: isArchived ? 'ARCHIVED' : 'ACTIVE'),
                 ],
               ),
               const SizedBox(height: 16),
@@ -785,41 +929,6 @@ class _HeaderBadge extends StatelessWidget {
   );
 }
 
-class _StatTile extends StatelessWidget {
-  const _StatTile({
-    required this.label,
-    required this.value,
-    required this.icon,
-  });
-  final String label;
-  final String value;
-  final IconData icon;
-  @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.all(14),
-    decoration: BoxDecoration(
-      color: Theme.of(context).colorScheme.surface,
-      borderRadius: BorderRadius.circular(16),
-      border: Border.all(color: Theme.of(context).dividerColor),
-    ),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Icon(icon, size: 20, color: Theme.of(context).colorScheme.primary),
-        const SizedBox(height: 10),
-        Text(
-          value,
-          style: Theme.of(
-            context,
-          ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
-        ),
-        const SizedBox(height: 3),
-        Text(label, style: Theme.of(context).textTheme.bodySmall),
-      ],
-    ),
-  );
-}
-
 class _SectionTitle extends StatelessWidget {
   const _SectionTitle({required this.title, this.count});
   final String title;
@@ -868,79 +977,6 @@ class _HistoryCard extends StatelessWidget {
   );
 }
 
-class _ActivityRow extends StatelessWidget {
-  const _ActivityRow({
-    required this.icon,
-    required this.title,
-    required this.subtitle,
-    required this.trailing,
-  });
-  final IconData icon;
-  final String title;
-  final String subtitle;
-  final String trailing;
-  @override
-  Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: colors.surface,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: colors.outlineVariant.withValues(alpha: .55)),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.center,
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Container(
-            width: 42,
-            height: 42,
-            decoration: BoxDecoration(
-              color: colors.primary.withValues(alpha: .08),
-              borderRadius: BorderRadius.circular(14),
-            ),
-            child: Icon(icon, size: 19, color: colors.primary),
-          ),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  style: Theme.of(
-                    context,
-                  ).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
-                ),
-                const SizedBox(height: 4),
-                Text(subtitle, style: Theme.of(context).textTheme.bodySmall),
-              ],
-            ),
-          ),
-          const SizedBox(width: 10),
-          Flexible(
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
-              decoration: BoxDecoration(
-                color: colors.primary.withValues(alpha: .07),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Text(
-                trailing,
-                textAlign: TextAlign.end,
-                style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                  color: colors.primary,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
 class _EmptySection extends StatelessWidget {
   const _EmptySection({required this.message});
   final String message;
@@ -957,14 +993,8 @@ class _EmptySection extends StatelessWidget {
   );
 }
 
-IconData _transactionIcon(String type) => switch (type.toUpperCase()) {
-  'PURCHASE' || 'RESTOCK' || 'ADDITION' => Icons.add_circle_outline,
-  'CONSUMPTION' || 'USAGE' || 'REMOVAL' => Icons.remove_circle_outline,
-  _ => Icons.swap_horiz,
+FaIconData _transactionIcon(String type) => switch (type.toUpperCase()) {
+  'PURCHASE' || 'RESTOCK' || 'ADDITION' => FontAwesomeIcons.circlePlus,
+  'CONSUMPTION' || 'USAGE' || 'REMOVAL' => FontAwesomeIcons.circleMinus,
+  _ => FontAwesomeIcons.rightLeft,
 };
-
-String _titleCase(String value) =>
-    value.isEmpty ? value : value[0].toUpperCase() + value.substring(1);
-String _formatNumber(double value) => value == value.roundToDouble()
-    ? value.toStringAsFixed(0)
-    : value.toStringAsFixed(2);

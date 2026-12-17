@@ -10,6 +10,7 @@ import '../../features/ai_assistant/presentation/screens/ai_chat_screen.dart';
 import '../../features/auth/presentation/screens/login_screen.dart';
 import '../../features/auth/presentation/screens/registration_screen.dart';
 import '../../features/batches/presentation/screens/batch_details_screen.dart';
+import '../../features/batches/presentation/screens/create_batch_screen.dart';
 import '../../features/batches/presentation/screens/batches_screen.dart';
 import '../../features/batches/presentation/screens/feed_record_form.dart';
 import '../../features/batches/presentation/screens/mortality_form.dart';
@@ -17,6 +18,7 @@ import '../../features/batches/presentation/screens/record_eggs_screen.dart';
 import '../../features/batches/presentation/screens/vaccination_screen.dart';
 import '../../features/feed/presentation/screen/feed_detail_screen.dart';
 import '../../features/feed/presentation/screen/feed_management_screen.dart';
+import '../../features/farm/presentation/screens/farm_setup_screen.dart';
 import '../../features/home/presentation/screens/home_screen.dart';
 import '../../features/onboarding/presentation/screens/welcome_screen_1.dart';
 import '../../features/onboarding/presentation/screens/welcome_screen_2.dart';
@@ -42,6 +44,19 @@ class AppRouterConfig {
     ),
 
     GoRoute(path: RouteNames.login, builder: (_, _) => const LoginScreen()),
+
+    GoRoute(
+      path: RouteNames.farmSetup,
+      builder: (_, _) => const FarmSetupScreen(),
+    ),
+
+    GoRoute(
+      path: RouteNames.createBatch,
+      builder: (context, state) => CreateBatchScreen(
+        isOnboarding: state.extra is Map &&
+            (state.extra as Map)['isOnboarding'] == true,
+      ),
+    ),
 
     GoRoute(
       path: RouteNames.aiAssistant,
@@ -108,7 +123,12 @@ class AppRouterConfig {
       path: RouteNames.inventoryDetails,
       builder: (context, state) {
         final itemId = state.pathParameters['itemId']!;
-        return InventoryDetailScreen(itemId: itemId);
+        final isArchived = state.extra is Map &&
+            (state.extra as Map)['isArchived'] == true;
+        return InventoryDetailScreen(
+          itemId: itemId,
+          isArchived: isArchived,
+        );
       },
     ),
 

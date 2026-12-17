@@ -1,28 +1,32 @@
 class FeedLogModel {
-  final String id;
-  final String flockId;
-  final String inventoryItemId;
+  final String? id;
+  final String? flockId;
+  final String? inventoryItemId;
   final double quantityKg;
   final String? notes;
-  final DateTime recordedAt;
+  final DateTime? recordedAt;
 
   FeedLogModel({
-    required this.id,
-    required this.flockId,
-    required this.inventoryItemId,
+    this.id,
+    this.flockId,
+    this.inventoryItemId,
     required this.quantityKg,
-    required this.recordedAt,
+    this.recordedAt,
     this.notes,
   });
 
   factory FeedLogModel.fromJson(Map<String, dynamic> json) {
     return FeedLogModel(
-      id: json['id'],
-      flockId: json['flockId'],
-      inventoryItemId: json['inventoryItemId'],
-      quantityKg: (json['quantityKg'] ?? 0).toDouble(),
-      notes: json['notes'],
-      recordedAt: DateTime.parse(json['recordedAt']),
+      id: json['id']?.toString(),
+      flockId: (json['flockId'] ?? json['flock_id'])?.toString(),
+      inventoryItemId:
+          (json['inventoryItemId'] ?? json['inventory_item_id'])?.toString(),
+      quantityKg: ((json['quantityKg'] ?? json['quantity_kg'] ?? 0) as num)
+          .toDouble(),
+      notes: (json['notes'] ?? json['note'])?.toString(),
+      recordedAt: DateTime.tryParse(
+        (json['recordedAt'] ?? json['recorded_at'] ?? '').toString(),
+      ),
     );
   }
 }

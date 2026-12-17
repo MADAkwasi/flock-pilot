@@ -11,6 +11,13 @@ final farmInventoriesProvider = FutureProvider.family<List<InventoryModel>, Stri
   (ref, farmId) => ref.read(inventoryApiProvider).getFarmInventories(farmId),
 );
 
+final archivedInventoriesProvider =
+    FutureProvider.family<List<InventoryModel>, String>(
+      (ref, farmId) => ref
+          .read(inventoryApiProvider)
+          .getArchivedFarmInventories(farmId),
+    );
+
 final inventoryItemProvider = FutureProvider.family<InventoryItemModel,
     ({String farmId, String itemId})>((ref, params) {
   return ref

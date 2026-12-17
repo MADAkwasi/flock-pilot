@@ -11,7 +11,7 @@ class NotificationAlertCard extends StatelessWidget {
     this.amount,
     this.isNotification = true,
     this.timeAlign = TimeAlignment.bottom,
-    required this.time,
+    this.time,
     required this.type,
     required this.icon,
     super.key,
@@ -19,7 +19,7 @@ class NotificationAlertCard extends StatelessWidget {
 
   final String title;
   final String? message;
-  final String time;
+  final String? time;
   final String type;
   final FaIconData icon;
   final bool isNotification;
@@ -31,7 +31,7 @@ class NotificationAlertCard extends StatelessWidget {
     final accentColor = statusColor(type);
 
     return Container(
-      margin: const EdgeInsets.only(bottom: 14),
+      margin: const EdgeInsets.only(bottom: 5),
 
       padding: const EdgeInsets.all(16),
 
@@ -60,11 +60,17 @@ class NotificationAlertCard extends StatelessWidget {
             padding: const EdgeInsets.all(12),
 
             decoration: BoxDecoration(
-              color: accentColor.withValues(alpha: 0.12),
-              shape: BoxShape.circle,
+              color: Theme.of(
+                context,
+              ).colorScheme.primary.withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(12),
             ),
 
-            child: FaIcon(icon, color: accentColor, size: 18),
+            child: FaIcon(
+              icon,
+              color: Theme.of(context).colorScheme.primary,
+              size: 18,
+            ),
           ),
 
           const SizedBox(width: 14),
@@ -119,7 +125,7 @@ class NotificationAlertCard extends StatelessWidget {
                     : const SizedBox(height: 12),
 
                 // Footer
-                if (timeAlign == TimeAlignment.bottom)
+                if (time != null && timeAlign == TimeAlignment.bottom)
                   Row(
                     children: [
                       const FaIcon(
@@ -131,7 +137,7 @@ class NotificationAlertCard extends StatelessWidget {
                       const SizedBox(width: 6),
 
                       Text(
-                        time,
+                        time!,
                         style: Theme.of(
                           context,
                         ).textTheme.labelMedium?.copyWith(color: Colors.grey),
@@ -143,16 +149,25 @@ class NotificationAlertCard extends StatelessWidget {
           ),
 
           if (amount != null)
-            Text(
-              amount ?? '',
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                fontWeight: FontWeight.bold,
-                color: const Color(0xFF2E7D32),
+            Container(
+              padding: EdgeInsets.symmetric(vertical: 5, horizontal: 8),
+              decoration: BoxDecoration(
+                color: Theme.of(
+                  context,
+                ).colorScheme.primary.withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: Text(
+                amount ?? '',
+                style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                  fontWeight: FontWeight.bold,
+                  fontSize: 11,
+                ),
               ),
             ),
 
-          if (timeAlign == TimeAlignment.top)
-            Text(time, style: Theme.of(context).textTheme.bodySmall),
+          if (time != null && timeAlign == TimeAlignment.top)
+            Text(time!, style: Theme.of(context).textTheme.bodySmall),
         ],
       ),
     );

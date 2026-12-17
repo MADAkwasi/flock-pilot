@@ -43,7 +43,7 @@ class _RegistrationFormState extends ConsumerState<RegistrationForm> {
     final state = ref.read(authProvider);
 
     if (state.isAuthenticated && mounted) {
-      context.go(RouteNames.home);
+      context.go(RouteNames.farmSetup);
     }
   }
 

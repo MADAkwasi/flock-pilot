@@ -6,6 +6,20 @@ class FarmRepository {
 
   FarmRepository(this.api);
 
+  Future<FarmModel> createFarm({
+    required String name,
+    String? location,
+    String? description,
+    String? farmType,
+  }) {
+    return api.createFarm(
+      name: name,
+      location: location,
+      description: description,
+      farmType: farmType,
+    );
+  }
+
   Future<FarmModel> getFarm(String farmId) async {
     return api.getFarm(farmId);
   }

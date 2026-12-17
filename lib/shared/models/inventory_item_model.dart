@@ -28,7 +28,6 @@ class InventoryModel {
   final double? reorderLevel;
   final double? costPerUnit;
   final double? currentStock;
-  final bool isArchived;
 
   InventoryModel({
     required this.id,
@@ -39,7 +38,6 @@ class InventoryModel {
     this.reorderLevel,
     this.costPerUnit,
     this.currentStock,
-    this.isArchived = false,
   });
 
   factory InventoryModel.fromJson(Map<String, dynamic> json) {
@@ -52,7 +50,6 @@ class InventoryModel {
       reorderLevel: (json['reorderLevel'] as num?)?.toDouble(),
       costPerUnit: (json['costPerUnit'] as num?)?.toDouble(),
       currentStock: _readStock(json),
-      isArchived: json['isArchived'] == true || json['status'] == 'ARCHIVED',
     );
   }
 }
@@ -72,7 +69,6 @@ class InventoryItemModel extends InventoryModel {
     super.reorderLevel,
     super.costPerUnit,
     super.currentStock,
-    super.isArchived,
     this.createdAt,
     this.feedLog = const [],
     this.expense = const [],
@@ -89,7 +85,6 @@ class InventoryItemModel extends InventoryModel {
       reorderLevel: (json['reorderLevel'] as num?)?.toDouble(),
       costPerUnit: (json['costPerUnit'] as num?)?.toDouble(),
       currentStock: _readStock(json),
-      isArchived: json['isArchived'] == true || json['status'] == 'ARCHIVED',
       createdAt: json['createdAt'] == null
           ? null
           : DateTime.parse(json['createdAt']),

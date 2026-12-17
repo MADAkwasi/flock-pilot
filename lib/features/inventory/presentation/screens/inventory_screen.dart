@@ -1,8 +1,11 @@
 import 'package:flock_pilot/core/router/route_names.dart';
+import 'package:flock_pilot/features/inventory/presentation/widgets/empty_inventory.dart';
+import 'package:flock_pilot/features/inventory/presentation/widgets/inventory_card.dart';
 import 'package:flock_pilot/features/inventory/presentation/widgets/inventory_heading_card.dart';
 import 'package:flock_pilot/provider/farm_provider.dart';
 import 'package:flock_pilot/provider/inventory_provider.dart';
 import 'package:flock_pilot/shared/models/inventory_item_model.dart';
+import 'package:flock_pilot/shared/utils/helpers.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -34,12 +37,23 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
       );
     }
 
-    final inventoryAsync = ref.watch(farmInventoriesProvider(farm.id));
+    final activeInventoriesAsync = ref.watch(farmInventoriesProvider(farm.id));
+    final archivedInventoriesAsync = ref.watch(
+      archivedInventoriesProvider(farm.id),
+    );
+    final inventoryAsync = _showArchived
+        ? archivedInventoriesAsync
+        : activeInventoriesAsync;
 
     return Scaffold(
       body: SafeArea(
         child: RefreshIndicator(
-          onRefresh: () => ref.refresh(farmInventoriesProvider(farm.id).future),
+          onRefresh: () async {
+            await Future.wait([
+              ref.refresh(farmInventoriesProvider(farm.id).future),
+              ref.refresh(archivedInventoriesProvider(farm.id).future),
+            ]);
+          },
           child: inventoryAsync.when(
             loading: () => ListView(
               physics: AlwaysScrollableScrollPhysics(),
@@ -82,8 +96,6 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
             data: (items) {
               final query = _searchController.text.trim().toLowerCase();
               final visible = items.where((item) {
-                if (!_showArchived && item.isArchived) return false;
-                if (_showArchived && !item.isArchived) return false;
                 if (_category != null && item.category != _category) {
                   return false;
                 }
@@ -91,15 +103,13 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
                     item.name.toLowerCase().contains(query) ||
                     item.category.name.contains(query);
               }).toList();
-              final lowStockCount = items
-                  .where((item) => !item.isArchived && _isLowStock(item))
-                  .length;
-              final activeCount = items
-                  .where((item) => !item.isArchived)
-                  .length;
-              final archivedCount = items
-                  .where((item) => item.isArchived)
-                  .length;
+              final activeItems = activeInventoriesAsync.asData?.value ??
+                  (_showArchived ? const <InventoryModel>[] : items);
+              final archivedItems = archivedInventoriesAsync.asData?.value ??
+                  (_showArchived ? items : const <InventoryModel>[]);
+              final lowStockCount = activeItems.where(isLowStock).length;
+              final activeCount = activeItems.length;
+              final archivedCount = archivedItems.length;
 
               return CustomScrollView(
                 physics: const AlwaysScrollableScrollPhysics(),
@@ -164,6 +174,24 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
                             children: [
                               FilterChip(
                                 label: const Text('All categories'),
+                                checkmarkColor: Theme.of(
+                                  context,
+                                ).primaryTextTheme.bodyMedium?.color,
+                                labelStyle: Theme.of(context)
+                                    .textTheme
+                                    .bodyMedium
+                                    ?.copyWith(
+                                      color: _category == null
+                                          ? Theme.of(
+                                              context,
+                                            ).primaryTextTheme.bodyMedium?.color
+                                          : Theme.of(
+                                              context,
+                                            ).textTheme.bodySmall?.color,
+                                    ),
+                                selectedColor: Theme.of(
+                                  context,
+                                ).colorScheme.primary,
                                 selected: _category == null,
                                 onSelected: (_) =>
                                     setState(() => _category = null),
@@ -174,7 +202,7 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
                                     (category) => Padding(
                                       padding: const EdgeInsets.only(left: 8),
                                       child: FilterChip(
-                                        label: Text(_titleCase(category.name)),
+                                        label: Text(titleCase(category.name)),
                                         selected: _category == category,
                                         onSelected: (_) => setState(
                                           () =>
@@ -182,6 +210,26 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
                                               ? null
                                               : category,
                                         ),
+                                        selectedColor: Theme.of(
+                                          context,
+                                        ).colorScheme.primary,
+                                        checkmarkColor: Theme.of(
+                                          context,
+                                        ).primaryTextTheme.bodyMedium?.color,
+                                        labelStyle: Theme.of(context)
+                                            .textTheme
+                                            .bodyMedium
+                                            ?.copyWith(
+                                              color: _category == category
+                                                  ? Theme.of(context)
+                                                        .primaryTextTheme
+                                                        .bodyMedium
+                                                        ?.color
+                                                  : Theme.of(context)
+                                                        .textTheme
+                                                        .bodySmall
+                                                        ?.color,
+                                            ),
                                       ),
                                     ),
                                   ),
@@ -219,7 +267,7 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
                   if (visible.isEmpty)
                     SliverFillRemaining(
                       hasScrollBody: false,
-                      child: _EmptyInventory(
+                      child: EmptyInventory(
                         archived: _showArchived,
                         hasItems: items.isNotEmpty,
                       ),
@@ -230,13 +278,15 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
                       sliver: SliverList.separated(
                         itemCount: visible.length,
                         separatorBuilder: (_, _) => const SizedBox(height: 12),
-                        itemBuilder: (context, index) => _InventoryCard(
+                        itemBuilder: (context, index) => InventoryCard(
                           item: visible[index],
+                          isArchived: _showArchived,
                           onTap: () => context.push(
                             RouteNames.inventoryDetails.replaceFirst(
                               ':itemId',
                               visible[index].id,
                             ),
+                            extra: {'isArchived': _showArchived},
                           ),
                         ),
                       ),
@@ -250,209 +300,3 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
     );
   }
 }
-
-bool _isLowStock(InventoryModel item) =>
-    item.currentStock != null &&
-    item.reorderLevel != null &&
-    item.currentStock! <= item.reorderLevel!;
-
-String _titleCase(String value) => value[0].toUpperCase() + value.substring(1);
-
-class _InventoryCard extends StatelessWidget {
-  const _InventoryCard({required this.item, required this.onTap});
-  final InventoryModel item;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final low = _isLowStock(item);
-    final unknown = item.currentStock == null;
-    final color = low
-        ? Theme.of(context).colorScheme.error
-        : Theme.of(context).colorScheme.primary;
-    final status = item.isArchived
-        ? 'Archived'
-        : low
-        ? 'Reorder'
-        : unknown
-        ? 'Stock unknown'
-        : 'In stock';
-    return Card(
-      margin: EdgeInsets.zero,
-      elevation: 0,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(18),
-        side: BorderSide(color: Theme.of(context).dividerColor),
-      ),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(18),
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Container(
-                    width: 44,
-                    height: 44,
-                    decoration: BoxDecoration(
-                      color: color.withValues(alpha: .10),
-                      borderRadius: BorderRadius.circular(13),
-                    ),
-                    child: Icon(_categoryIcon(item.category), color: color),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          item.name,
-                          style: Theme.of(context).textTheme.titleMedium
-                              ?.copyWith(fontWeight: FontWeight.w700),
-                        ),
-                        const SizedBox(height: 3),
-                        Text(
-                          '${_titleCase(item.category.name)} · ${item.unit}',
-                          style: Theme.of(context).textTheme.bodySmall,
-                        ),
-                      ],
-                    ),
-                  ),
-                  const Icon(Icons.chevron_right),
-                ],
-              ),
-              const SizedBox(height: 16),
-              Row(
-                children: [
-                  Expanded(
-                    child: _Metric(
-                      label: 'Current stock',
-                      value: item.currentStock == null
-                          ? 'Not provided'
-                          : '${_formatNumber(item.currentStock!)} ${item.unit}',
-                    ),
-                  ),
-                  Expanded(
-                    child: _Metric(
-                      label: 'Reorder level',
-                      value: item.reorderLevel == null
-                          ? 'Not set'
-                          : '${_formatNumber(item.reorderLevel!)} ${item.unit}',
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 12),
-              Row(
-                children: [
-                  Icon(
-                    low
-                        ? Icons.warning_amber_rounded
-                        : unknown
-                        ? Icons.help_outline
-                        : Icons.check_circle_outline,
-                    size: 16,
-                    color: low
-                        ? Theme.of(context).colorScheme.error
-                        : Theme.of(context).colorScheme.primary,
-                  ),
-                  const SizedBox(width: 6),
-                  Text(
-                    status,
-                    style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                      color: low ? Theme.of(context).colorScheme.error : null,
-                    ),
-                  ),
-                  const Spacer(),
-                  Text(
-                    'View details',
-                    style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                      color: Theme.of(context).colorScheme.primary,
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _Metric extends StatelessWidget {
-  const _Metric({required this.label, required this.value});
-  final String label;
-  final String value;
-  @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      Text(label, style: Theme.of(context).textTheme.bodySmall),
-      const SizedBox(height: 4),
-      Text(
-        value,
-        style: Theme.of(
-          context,
-        ).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
-      ),
-    ],
-  );
-}
-
-class _EmptyInventory extends StatelessWidget {
-  const _EmptyInventory({required this.archived, required this.hasItems});
-  final bool archived;
-  final bool hasItems;
-  @override
-  Widget build(BuildContext context) => Center(
-    child: Padding(
-      padding: const EdgeInsets.all(28),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(
-            archived ? Icons.archive_outlined : Icons.inventory_2_outlined,
-            size: 52,
-            color: Theme.of(context).colorScheme.primary,
-          ),
-          const SizedBox(height: 12),
-          Text(
-            hasItems
-                ? 'No matching items'
-                : archived
-                ? 'Nothing archived'
-                : 'Your inventory is empty',
-            style: Theme.of(
-              context,
-            ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
-          ),
-          const SizedBox(height: 6),
-          Text(
-            hasItems
-                ? 'Try another search or category.'
-                : 'Inventory items added to this farm will appear here.',
-            textAlign: TextAlign.center,
-          ),
-        ],
-      ),
-    ),
-  );
-}
-
-IconData _categoryIcon(InventoryCategory category) => switch (category) {
-  InventoryCategory.feed => Icons.grass,
-  InventoryCategory.eggs => Icons.egg_alt_outlined,
-  InventoryCategory.medication => Icons.medical_services_outlined,
-  InventoryCategory.crate => Icons.inventory_2_outlined,
-  InventoryCategory.equipment => Icons.handyman_outlined,
-  InventoryCategory.supplement => Icons.science_outlined,
-  InventoryCategory.other => Icons.category_outlined,
-};
-
-String _formatNumber(double value) => value == value.roundToDouble()
-    ? value.toStringAsFixed(0)
-    : value.toStringAsFixed(2);

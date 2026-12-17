@@ -1,6 +1,6 @@
-import 'dart:ui';
 
 import 'package:flock_pilot/core/router/route_names.dart';
+import 'package:flutter/material.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 
 final List<Map<String, dynamic>> statsData = [
@@ -293,27 +293,33 @@ final List<Map<String, dynamic>> feedActivities = [
 
 final List<Map<String, dynamic>> settingsOptions = [
   {
-    'icon': FontAwesomeIcons.user,
+    'icon': FaIcon(FontAwesomeIcons.user, size: 16),
     'title': 'Account',
     'subtitle': 'Manage your profile details',
   },
   {
-    'icon': FontAwesomeIcons.bell,
+    'icon': Icon(Icons.add_business_outlined, size: 17),
+    'title': 'Add another farm',
+    'subtitle': 'Create a separate workspace for a farm',
+    'route': RouteNames.farmSetup,
+  },
+  {
+    'icon': FaIcon(FontAwesomeIcons.bell, size: 16),
     'title': 'Notifications',
     'subtitle': 'Alerts & reminders',
   },
   {
-    'icon': FontAwesomeIcons.palette,
+    'icon': FaIcon(FontAwesomeIcons.palette, size: 16),
     'title': 'Appearance',
     'subtitle': 'Theme & display settings',
   },
   {
-    'icon': FontAwesomeIcons.shield,
+    'icon': FaIcon(FontAwesomeIcons.shield, size: 16),
     'title': 'Privacy & Security',
     'subtitle': 'Password and security options',
   },
   {
-    'icon': FontAwesomeIcons.circleInfo,
+    'icon': FaIcon(FontAwesomeIcons.circleInfo, size: 16),
     'title': 'About FlockPilot',
     'subtitle': 'App version & info',
   },
